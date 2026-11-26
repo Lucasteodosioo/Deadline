@@ -1,0 +1,25 @@
+{
+  "name": "deadline",
+  "version": "1.0.0",
+  "description": "Janela pequena com a contagem regressiva para a entrega dos seus trabalhos.",
+  "main": "main.js",
+  "author": "Você",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.deadline.app",
+    "productName": "Deadline",
+    "files": ["main.js", "preload.js", "index.html", "icons/**"],
+    "win": { "target": "nsis", "icon": "icons/icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": "dmg", "icon": "icons/icon.png", "category": "public.app-category.productivity" },
+    "linux": { "target": "AppImage", "icon": "icons/icon.png" }
+  }
+}

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Deadline</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#1f1d1a; --muted:#7a746b; --line:#e6e0d6;
+    --accent:#d9572b; --ok:#3f7d58; --ok-soft:#e3f0e7; --warn:#b7791f; --warn-soft:#fbf0d9;
+    --late:#b3261e; --late-soft:#fbe4e2; --track:#eee8de;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#16150f; --card:#211f19; --ink:#f1ece2; --muted:#a39c90; --line:#34322a;
+      --accent:#f07a4d; --ok:#7cc497; --ok-soft:#1d3125; --warn:#e9b45c; --warn-soft:#352a14;
+      --late:#f08a80; --late-soft:#3a1d1a; --track:#2c2a23; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+  h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.2px}
+  .now{color:var(--muted);font-size:12px}
+  .icon-btn{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px}
+  .icon-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{flex:1;overflow-y:auto;padding:4px 12px 12px}
+
+  .add-toggle{width:100%;border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;padding:9px;cursor:pointer;font:inherit;margin-bottom:10px}
+  .add-toggle:hover{color:var(--accent);border-color:var(--accent)}
+  form{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;gap:8px;flex-direction:column}
+  form.open{display:flex}
+  form input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+  form input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .row{display:flex;gap:8px}
+  .row input[type=date]{flex:1.4}.row input[type=time]{flex:1}
+  .actions{display:flex;gap:8px;justify-content:flex-end}
+  .btn{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:none;color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .card.warn{border-left-color:var(--warn)}
+  .card.urgent{border-left-color:var(--late);background:linear-gradient(0deg,var(--late-soft),var(--late-soft)) , var(--card)}
+  .card.late{border-left-color:var(--late);background:var(--late-soft)}
+  .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .name{font-weight:600;word-break:break-word}
+  .subj{color:var(--muted);font-size:12px}
+  .count{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.3px}
+  .card .count{color:var(--ok)} .card.warn .count{color:var(--warn)} .card.urgent .count,.card.late .count{color:var(--late)}
+  .due{color:var(--muted);font-size:12px}
+  .bar{height:6px;background:var(--track);border-radius:4px;margin-top:8px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);border-radius:4px}
+  .warn .bar>i{background:var(--warn)} .urgent .bar>i,.late .bar>i{background:var(--late)}
+  .mini{display:flex;gap:4px;flex:none}
+  .mini button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;padding:2px 4px;border-radius:6px}
+  .mini button:hover{background:var(--bg);color:var(--ink)}
+  .mini .done-btn:hover{color:var(--ok)}
+
+  .empty{text-align:center;color:var(--muted);padding:30px 10px}
+  .empty b{display:block;font-size:28px;margin-bottom:6px}
+  details{margin-top:14px}
+  summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
+  .delivered{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;background:var(--ok-soft);margin-top:6px;font-size:13px}
+  .delivered span{text-decoration:line-through;color:var(--muted)}
+  .delivered .mini button{font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Deadline</h1>
+    <div class="now" id="now"></div>
+  </div>
+  <button class="icon-btn" id="pin" title="Manter a janela sempre no topo">📌</button>
+</header>
+
+<main>
+  <button class="add-toggle" id="addToggle">+ Novo trabalho</button>
+  <form id="form" autocomplete="off">
+    <input name="nome" placeholder="Nome do trabalho" required maxlength="120">
+    <input name="materia" placeholder="Matéria ou cliente (opcional)" maxlength="80">
+    <div class="row">
+      <input name="data" type="date" required>
+      <input name="hora" type="time" value="23:59" required>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="saveBtn">Salvar</button>
+    </div>
+  </form>
+
+  <div id="list"></div>
+  <details id="doneBox" hidden>
+    <summary id="doneSummary"></summary>
+    <div id="doneList"></div>
+  </details>
+</main>
+
+<script>
+const KEY = 'deadline-v1';
+const api = window.prazos || null;   // existe quando roda dentro do app
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+const H = 3600e3, D = 24*H;
+// Avisos: 3 dias, 1 dia, 3 horas, 1 hora antes e na hora da entrega
+const AVISOS = [
+  { ms: 3*D, txt: 'faltam 3 dias' },
+  { ms: 1*D, txt: 'falta 1 dia' },
+  { ms: 3*H, txt: 'faltam 3 horas' },
+  { ms: 1*H, txt: 'falta 1 hora' },
+  { ms: 0,   txt: 'o prazo chegou' }
+];
+
+let itens = carregar();
+let editando = null;
+let confirmarId = null;
+
+const $ = (id) => document.getElementById(id);
+const form = $('form');
+const pad = (n) => String(n).padStart(2, '0');
+
+function carregar(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function salvar(){ try { localStorage.setItem(KEY, JSON.stringify(itens)); } catch(e){} }
+
+function fmtData(ms){
+  const d = new Date(ms);
+  return `${DIAS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtFalta(rest){
+  const neg = rest < 0; let r = Math.abs(rest);
+  const d = Math.floor(r / D); r -= d*D;
+  const h = Math.floor(r / H); r -= h*H;
+  const m = Math.floor(r / 60e3); r -= m*60e3;
+  const s = Math.floor(r / 1e3);
+  let txt;
+  if (d > 0) txt = `${d}d ${pad(h)}h ${pad(m)}m`;
+  else if (h > 0) txt = `${h}h ${pad(m)}m`;
+  else txt = `${m}m ${pad(s)}s`;
+  return neg ? `atrasado há ${txt}` : txt;
+}
+function nivel(rest){
+  if (rest < 0) return 'late';
+  if (rest < D) return 'urgent';
+  if (rest < 3*D) return 'warn';
+  return '';
+}
+
+function render(){
+  const agora = Date.now();
+  const n = new Date(agora);
+  $('now').textContent = `${DIAS[n.getDay()]}, ${n.getDate()} ${MESES[n.getMonth()]} · ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+
+  const pend = itens.filter(i => !i.entregue).sort((a,b) => a.prazo - b.prazo);
+  const feitos = itens.filter(i => i.entregue).sort((a,b) => b.prazo - a.prazo);
+
+  const list = $('list'); list.innerHTML = '';
+  if (!pend.length){
+    list.innerHTML = '<div class="empty"><b>🎉</b>Nenhuma entrega pendente.<br>Adicione um trabalho acima.</div>';
+  }
+  pend.forEach(i => {
+    const rest = i.prazo - agora;
+    const total = Math.max(i.prazo - i.criado, 1);
+    const pct = Math.min(100, Math.max(0, ((agora - i.criado) / total) * 100));
+    const c = document.createElement('div');
+    c.className = 'card ' + nivel(rest);
+    c.innerHTML = `
+      <div class="top">
+        <div><div class="name"></div><div class="subj"></div></div>
+        <div class="mini">
+          <button class="done-btn" title="Marcar como entregue">✓</button>
+          <button class="edit-btn" title="Editar">✎</button>
+          <button class="del-btn" title="Excluir">✕</button>
+        </div>
+      </div>
+      <div class="count" data-prazo="${i.prazo}">${fmtFalta(rest)}</div>
+      <div class="due">Entrega: ${fmtData(i.prazo)}</div>
+      <div class="bar" title="Tempo já passado desde que você cadastrou"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+    c.querySelector('.name').textContent = i.nome;
+    c.querySelector('.subj').textContent = i.materia || '';
+    c.querySelector('.done-btn').onclick = () => { i.entregue = true; salvar(); render(); };
+    c.querySelector('.edit-btn').onclick = () => abrirForm(i);
+    const del = c.querySelector('.del-btn');
+    if (confirmarId === i.id){ del.textContent = 'excluir?'; del.style.color = 'var(--late)'; del.style.fontSize = '12px'; }
+    del.onclick = () => {
+      if (confirmarId === i.id){ confirmarId = null; itens = itens.filter(x => x.id !== i.id); salvar(); render(); }
+      else { confirmarId = i.id; render(); setTimeout(() => { if (confirmarId === i.id){ confirmarId = null; render(); } }, 3000); }
+    };
+    list.appendChild(c);
+  });
+
+  const box = $('doneBox');
+  box.hidden = !feitos.length;
+  $('doneSummary').textContent = `Entregues (${feitos.length})`;
+  const dl = $('doneList'); dl.innerHTML = '';
+  feitos.forEach(i => {
+    const r = document.createElement('div'); r.className = 'delivered';
+    const s = document.createElement('span'); s.textContent = i.nome;
+    const m = document.createElement('div'); m.className = 'mini';
+    const u = document.createElement('button'); u.textContent = '↺'; u.title = 'Voltar para pendentes';
+    u.onclick = () => { i.entregue = false; salvar(); render(); };
+    const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Apagar';
+    x.onclick = () => { itens = itens.filter(y => y.id !== i.id); salvar(); render(); };
+    m.append(u, x); r.append(s, m); dl.appendChild(r);
+  });
+
+  // Texto ao passar o mouse no ícone da bandeja
+  if (api){
+    const prox = pend[0];
+    api.atualizarBandeja(prox ? `Deadline — ${prox.nome}: ${fmtFalta(prox.prazo - agora)}` : 'Deadline — nada pendente');
+  }
+}
+
+function verificarAvisos(){
+  const agora = Date.now(); let mudou = false;
+  itens.filter(i => !i.entregue).forEach(i => {
+    const rest = i.prazo - agora;
+    i.avisos = i.avisos || [];
+    // avisos que já passaram e ainda não foram dados
+    const novos = AVISOS.filter(a => rest <= a.ms && !i.avisos.includes(a.ms));
+    if (!novos.length) return;
+    novos.forEach(a => i.avisos.push(a.ms)); mudou = true;
+    // só mostra o mais urgente, para não acumular notificações
+    const a = novos[novos.length - 1];
+    const titulo = a.ms === 0 ? `⏰ Prazo de entrega: ${i.nome}` : `${i.nome}: ${a.txt}`;
+    const corpo = `Entrega ${fmtData(i.prazo)}${i.materia ? ' · ' + i.materia : ''}`;
+    if (api) api.notificar(titulo, corpo);
+  });
+  if (mudou) salvar();
+}
+
+// Avisos que já não fazem sentido no momento do cadastro (ex.: cadastrou com 2 dias de folga → não avisa "3 dias")
+function jaPassados(prazo){ const rest = prazo - Date.now(); return AVISOS.filter(a => a.ms > 0 && rest <= a.ms).map(a => a.ms); }
+
+function abrirForm(item){
+  editando = item ? item.id : null;
+  form.classList.add('open'); $('addToggle').style.display = 'none';
+  if (item){
+    const d = new Date(item.prazo);
+    form.nome.value = item.nome; form.materia.value = item.materia || '';
+    form.data.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    form.hora.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('saveBtn').textContent = 'Salvar alterações';
+  } else {
+    form.reset(); form.hora.value = '23:59';
+    const t = new Date(Date.now() + 7*D);
+    form.data.value = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+    $('saveBtn').textContent = 'Salvar';
+  }
+  form.nome.focus();
+}
+function fecharForm(){ form.classList.remove('open'); $('addToggle').style.display = ''; editando = null; }
+
+$('addToggle').onclick = () => abrirForm(null);
+$('cancel').onclick = fecharForm;
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const [y,mo,d] = form.data.value.split('-').map(Number);
+  const [h,mi] = form.hora.value.split(':').map(Number);
+  const prazo = new Date(y, mo-1, d, h, mi).getTime();
+  const nome = form.nome.value.trim(); if (!nome) return;
+  const materia = form.materia.value.trim();
+  if (editando){
+    const i = itens.find(x => x.id === editando);
+    if (i){ if (i.prazo !== prazo){ i.avisos = jaPassados(prazo); if (i.criado > prazo) i.criado = Date.now(); } Object.assign(i, { nome, materia, prazo }); }
+  } else {
+    itens.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), nome, materia, prazo, criado: Date.now(), entregue: false, avisos: jaPassados(prazo) });
+  }
+  salvar(); fecharForm(); verificarAvisos(); render();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharForm(); });
+
+// Botão "sempre no topo"
+const pin = $('pin');
+function mostrarPin(on){ pin.classList.toggle('on', !!on); pin.dataset.on = on ? '1' : ''; }
+if (api){
+  api.lerConfig().then(cfg => mostrarPin(cfg.sempreNoTopo));
+  api.aoMudarConfig(cfg => mostrarPin(cfg.sempreNoTopo));
+  pin.onclick = () => api.sempreNoTopo(!pin.dataset.on);
+} else { pin.style.display = 'none'; }
+
+// A cada segundo só atualiza os números; a cada 30 s redesenha tudo (cores, barras)
+function tick(){
+  const agora = Date.now();
+  document.querySelectorAll('.count[data-prazo]').forEach(el => {
+    const txt = fmtFalta(Number(el.dataset.prazo) - agora);
+    if (el.textContent !== txt) el.textContent = txt;
+  });
+}
+render(); verificarAvisos();
+setInterval(tick, 1000);
+setInterval(() => { render(); verificarAvisos(); }, 30000);
+</script>
+</body>
+</html>
