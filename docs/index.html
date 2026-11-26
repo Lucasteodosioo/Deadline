@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deadline</title>
+<meta name="description" content="Contagem regressiva para a entrega dos seus trabalhos.">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16150f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deadline">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#1f1d1a; --muted:#7a746b; --line:#e6e0d6;
+    --accent:#d9572b; --ok:#3f7d58; --ok-soft:#e3f0e7; --warn:#b7791f; --warn-soft:#fbf0d9;
+    --late:#b3261e; --late-soft:#fbe4e2; --track:#eee8de;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#16150f; --card:#211f19; --ink:#f1ece2; --muted:#a39c90; --line:#34322a;
+      --accent:#f07a4d; --ok:#7cc497; --ok-soft:#1d3125; --warn:#e9b45c; --warn-soft:#352a14;
+      --late:#f08a80; --late-soft:#3a1d1a; --track:#2c2a23; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}
+  header{padding:10px 2px 14px}
+  h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.6px}
+  .now{color:var(--muted);font-size:14px}
+  .summary{margin-top:8px;font-size:14px;font-weight:600}
+  .summary.bad{color:var(--late)} .summary.mid{color:var(--warn)} .summary.good{color:var(--ok)}
+
+  .install{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+  .install p{margin:0;flex:1}
+  .install button{border:0;background:none;color:var(--muted);font-size:18px;padding:0 4px;cursor:pointer}
+
+  .add-toggle{width:100%;border:0;background:var(--accent);color:#fff;border-radius:14px;padding:14px;font:inherit;font-weight:700;margin-bottom:12px;cursor:pointer}
+  form{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;gap:10px;flex-direction:column}
+  form.open{display:flex}
+  label{font-size:13px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:4px}
+  form input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-height:46px;-webkit-appearance:none;appearance:none}
+  form input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  .row{display:flex;gap:10px}.row label{flex:1;min-width:0}
+  .actions{display:flex;gap:10px}
+  .btn{flex:1;font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:var(--bg);color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .card.warn{border-left-color:var(--warn)}
+  .card.urgent,.card.late{border-left-color:var(--late);background:var(--late-soft)}
+  .name{font-weight:700;font-size:17px;word-break:break-word}
+  .subj{color:var(--muted);font-size:13px}
+  .count{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.5px;color:var(--ok)}
+  .warn .count{color:var(--warn)} .urgent .count,.late .count{color:var(--late)}
+  .due{color:var(--muted);font-size:13px}
+  .bar{height:7px;background:var(--track);border-radius:4px;margin-top:10px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--ok);border-radius:4px}
+  .warn .bar>i{background:var(--warn)} .urgent .bar>i,.late .bar>i{background:var(--late)}
+  .tools{display:flex;gap:6px;margin-top:10px}
+  .tools button{flex:1;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 4px;cursor:pointer;min-height:38px}
+  .tools .t-done{color:var(--ok)}
+  .tools .t-del{flex:0 0 46px}
+  .tools .t-del.confirm{flex:0 0 auto;padding:8px 10px}
+  .tools .t-del.confirm{background:var(--late);border-color:var(--late);color:#fff}
+
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .empty b{display:block;font-size:34px;margin-bottom:6px}
+  details{margin-top:18px}
+  summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}
+  .delivered{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:var(--ok-soft);margin-top:6px;font-size:14px}
+  .delivered span{text-decoration:line-through;color:var(--muted);word-break:break-word}
+  .delivered div{display:flex;gap:4px;flex:none}
+  .delivered button{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 8px;cursor:pointer}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Deadline</h1>
+    <div class="now" id="now"></div>
+    <div class="summary" id="summary"></div>
+  </header>
+
+  <div class="install" id="install" hidden>
+    <p>📲 <b>Instale no iPhone:</b> toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p>
+    <button id="installClose" aria-label="Fechar">✕</button>
+  </div>
+
+  <button class="add-toggle" id="addToggle">+ Novo trabalho</button>
+  <form id="form" autocomplete="off">
+    <label>Trabalho<input name="nome" placeholder="Ex.: Relatório de Física" required maxlength="120"></label>
+    <label>Matéria ou cliente (opcional)<input name="materia" maxlength="80"></label>
+    <div class="row">
+      <label>Data<input name="data" type="date" required></label>
+      <label>Hora<input name="hora" type="time" value="23:59" required></label>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancel">Cancelar</button>
+      <button type="submit" class="btn primary" id="saveBtn">Salvar</button>
+    </div>
+  </form>
+
+  <div id="list"></div>
+  <details id="doneBox" hidden>
+    <summary id="doneSummary"></summary>
+    <div id="doneList"></div>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'deadline-v1';
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+const H = 3600e3, D = 24*H;
+
+let itens = carregar();
+let editando = null;
+let confirmarId = null;
+
+const $ = (id) => document.getElementById(id);
+const form = $('form');
+const pad = (n) => String(n).padStart(2, '0');
+
+function carregar(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function salvar(){ try { localStorage.setItem(KEY, JSON.stringify(itens)); } catch(e){ toast('Não foi possível salvar neste aparelho.'); } }
+
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function fmtData(ms){
+  const d = new Date(ms);
+  return `${DIAS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtFalta(rest){
+  const neg = rest < 0; let r = Math.abs(rest);
+  const d = Math.floor(r / D); r -= d*D;
+  const h = Math.floor(r / H); r -= h*H;
+  const m = Math.floor(r / 60e3); r -= m*60e3;
+  const s = Math.floor(r / 1e3);
+  let txt;
+  if (d > 0) txt = `${d}d ${pad(h)}h ${pad(m)}m`;
+  else if (h > 0) txt = `${h}h ${pad(m)}m`;
+  else txt = `${m}m ${pad(s)}s`;
+  return neg ? `atrasado há ${txt}` : txt;
+}
+function nivel(rest){
+  if (rest < 0) return 'late';
+  if (rest < D) return 'urgent';
+  if (rest < 3*D) return 'warn';
+  return '';
+}
+
+/* ---------- lembrete no Calendário do iPhone (.ics) ---------- */
+function icsData(ms){ return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''); }
+function icsTexto(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+function lembreteCalendario(i){
+  const linhas = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Deadline//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${i.id}@deadline`,
+    `DTSTAMP:${icsData(Date.now())}`,
+    `DTSTART:${icsData(i.prazo)}`,
+    `DTEND:${icsData(i.prazo + 15*60e3)}`,
+    `SUMMARY:${icsTexto('Entrega: ' + i.nome)}`,
+    `DESCRIPTION:${icsTexto((i.materia ? i.materia + ' · ' : '') + 'Prazo cadastrado no Deadline')}`,
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsTexto('Falta 1 dia: ' + i.nome)}`,'TRIGGER:-P1D','END:VALARM',
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsTexto('Falta 1 hora: ' + i.nome)}`,'TRIGGER:-PT1H','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'
+  ];
+  const blob = new Blob([linhas.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'deadline-' + i.nome.replace(/[^\w\-]+/g,'-').slice(0,40) + '.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function render(){
+  const agora = Date.now();
+  const n = new Date(agora);
+  $('now').textContent = `${DIAS[n.getDay()]}, ${n.getDate()} ${MESES[n.getMonth()]} · ${pad(n.getHours())}:${pad(n.getMinutes())}`;
+
+  const pend = itens.filter(i => !i.entregue).sort((a,b) => a.prazo - b.prazo);
+  const feitos = itens.filter(i => i.entregue).sort((a,b) => b.prazo - a.prazo);
+
+  // Resumo no topo
+  const atrasados = pend.filter(i => i.prazo < agora).length;
+  const hoje = pend.filter(i => i.prazo >= agora && i.prazo - agora < D).length;
+  const sum = $('summary');
+  if (atrasados){ sum.className = 'summary bad'; sum.textContent = `⚠️ ${atrasados} entrega${atrasados>1?'s':''} atrasada${atrasados>1?'s':''}` + (hoje ? ` · ${hoje} nas próximas 24h` : ''); }
+  else if (hoje){ sum.className = 'summary bad'; sum.textContent = `⏰ ${hoje} entrega${hoje>1?'s':''} nas próximas 24 horas`; }
+  else if (pend.length){ sum.className = pend[0].prazo - agora < 3*D ? 'summary mid' : 'summary good'; sum.textContent = `Próxima entrega em ${fmtFalta(pend[0].prazo - agora)}`; }
+  else { sum.className = 'summary good'; sum.textContent = ''; }
+
+  const list = $('list'); list.innerHTML = '';
+  if (!pend.length){
+    list.innerHTML = '<div class="empty"><b>🎉</b>Nenhuma entrega pendente.</div>';
+  }
+  pend.forEach(i => {
+    const rest = i.prazo - agora;
+    const total = Math.max(i.prazo - i.criado, 1);
+    const pct = Math.min(100, Math.max(0, ((agora - i.criado) / total) * 100));
+    const c = document.createElement('div');
+    c.className = 'card ' + nivel(rest);
+    c.innerHTML = `
+      <div class="name"></div><div class="subj"></div>
+      <div class="count" data-prazo="${i.prazo}">${fmtFalta(rest)}</div>
+      <div class="due">Entrega: ${fmtData(i.prazo)}</div>
+      <div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <div class="tools">
+        <button class="t-done">✓ Entregue</button>
+        <button class="t-cal">📅 Lembrete</button>
+        <button class="t-edit">✎ Editar</button>
+        <button class="t-del">✕</button>
+      </div>`;
+    c.querySelector('.name').textContent = i.nome;
+    c.querySelector('.subj').textContent = i.materia || '';
+    c.querySelector('.t-done').onclick = () => { i.entregue = true; salvar(); render(); toast('Marcado como entregue 🎉'); };
+    c.querySelector('.t-cal').onclick = () => lembreteCalendario(i);
+    c.querySelector('.t-edit').onclick = () => abrirForm(i);
+    const del = c.querySelector('.t-del');
+    if (confirmarId === i.id){ del.textContent = 'Excluir?'; del.classList.add('confirm'); }
+    del.onclick = () => {
+      if (confirmarId === i.id){ confirmarId = null; itens = itens.filter(x => x.id !== i.id); salvar(); render(); }
+      else { confirmarId = i.id; render(); setTimeout(() => { if (confirmarId === i.id){ confirmarId = null; render(); } }, 3000); }
+    };
+    list.appendChild(c);
+  });
+
+  const box = $('doneBox');
+  box.hidden = !feitos.length;
+  $('doneSummary').textContent = `Entregues (${feitos.length})`;
+  const dl = $('doneList'); dl.innerHTML = '';
+  feitos.forEach(i => {
+    const r = document.createElement('div'); r.className = 'delivered';
+    const s = document.createElement('span'); s.textContent = i.nome;
+    const m = document.createElement('div');
+    const u = document.createElement('button'); u.textContent = '↺'; u.setAttribute('aria-label','Voltar para pendentes');
+    u.onclick = () => { i.entregue = false; salvar(); render(); };
+    const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label','Apagar');
+    x.onclick = () => { itens = itens.filter(y => y.id !== i.id); salvar(); render(); };
+    m.append(u, x); r.append(s, m); dl.appendChild(r);
+  });
+}
+
+function abrirForm(item){
+  editando = item ? item.id : null;
+  form.classList.add('open'); $('addToggle').style.display = 'none';
+  if (item){
+    const d = new Date(item.prazo);
+    form.nome.value = item.nome; form.materia.value = item.materia || '';
+    form.data.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    form.hora.value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('saveBtn').textContent = 'Salvar alterações';
+  } else {
+    form.reset(); form.hora.value = '23:59';
+    const t = new Date(Date.now() + 7*D);
+    form.data.value = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+    $('saveBtn').textContent = 'Salvar';
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function fecharForm(){ form.classList.remove('open'); $('addToggle').style.display = ''; editando = null; }
+
+$('addToggle').onclick = () => abrirForm(null);
+$('cancel').onclick = fecharForm;
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const [y,mo,d] = form.data.value.split('-').map(Number);
+  const [h,mi] = form.hora.value.split(':').map(Number);
+  const prazo = new Date(y, mo-1, d, h, mi).getTime();
+  const nome = form.nome.value.trim(); if (!nome) return;
+  const materia = form.materia.value.trim();
+  if (editando){
+    const i = itens.find(x => x.id === editando);
+    if (i){ if (i.criado > prazo) i.criado = Date.now(); Object.assign(i, { nome, materia, prazo }); }
+  } else {
+    itens.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), nome, materia, prazo, criado: Date.now(), entregue: false });
+  }
+  salvar(); fecharForm(); render();
+  document.activeElement && document.activeElement.blur();
+});
+
+// Dica de instalação: aparece no Safari, some quando o app já está na Tela de Início
+const instalado = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+let dicaFechada = false; try { dicaFechada = localStorage.getItem('deadline-dica') === '1'; } catch(e){}
+if (!instalado && !dicaFechada) $('install').hidden = false;
+$('installClose').onclick = () => { $('install').hidden = true; try { localStorage.setItem('deadline-dica','1'); } catch(e){} };
+
+// A cada segundo só atualiza os números; a cada 30 s redesenha tudo
+function tick(){
+  const agora = Date.now();
+  document.querySelectorAll('.count[data-prazo]').forEach(el => {
+    const txt = fmtFalta(Number(el.dataset.prazo) - agora);
+    if (el.textContent !== txt) el.textContent = txt;
+  });
+}
+render();
+setInterval(tick, 1000);
+setInterval(render, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+// Funciona sem internet depois da primeira abertura
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
