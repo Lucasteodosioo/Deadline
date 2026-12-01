@@ -63,6 +63,40 @@
   .delivered{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:9px;background:var(--ok-soft);margin-top:6px;font-size:13px}
   .delivered span{text-decoration:line-through;color:var(--muted)}
   .delivered .mini button{font-size:13px}
+
+  label{font-size:12px;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:4px}
+  form textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;resize:vertical}
+  form textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+  #copiarPedido,#restaurarLeet{border:1px solid var(--line);background:var(--card)}
+  .menu{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .menu-btn{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--ink);text-decoration:none}
+  .menu-btn:hover{border-color:var(--accent)}
+  .menu-ic{font-size:26px;line-height:1}
+  .menu-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .menu-tx b{font-size:15px} .menu-tx small{color:var(--muted);font-size:12px}
+  .back{display:inline-block;color:var(--accent);font-weight:600;font-size:13px;text-decoration:none;padding:4px 2px;margin-bottom:6px}
+  .tools{display:flex;gap:6px;margin-top:8px}
+  .tools button{flex:1;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px;cursor:pointer}
+  .tools .t-done{color:var(--ok)}
+  .plano-nome{font-weight:600;font-size:15px;margin:0 2px 8px}
+  .plano-sel{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;margin-bottom:8px}
+  .dc2{margin-top:4px;word-break:break-word}
+  .bad-t{color:var(--late);font-weight:700}
+  .dia{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px}
+  .dia.late{background:var(--late-soft);border-color:var(--late)}
+  .dia.hoje{border-color:var(--accent);border-width:2px}
+  .dia.feito{background:var(--ok-soft)}
+  .dia.feito .dtx{color:var(--muted)} .dia.feito .dc{text-decoration:line-through}
+  .dtx{min-width:0;flex:1}
+  .dh{font-size:11px;color:var(--muted);font-weight:600}
+  .dc{font-size:13px;word-break:break-word}
+  .chk{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid var(--line);background:var(--bg);color:#fff;font-size:15px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+  .dia.feito .chk{background:var(--ok);border-color:var(--ok)}
+  .del-plano{margin-top:16px;width:100%;border:1px solid var(--line)}
+  .passo{font-weight:700;font-size:13px;margin-top:2px}
+  .dica{color:var(--muted);font-size:12px}
+  .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
@@ -75,6 +109,21 @@
 </header>
 
 <main>
+  <section id="view-home">
+    <nav class="menu">
+      <a class="menu-btn" href="#prazos">
+        <span class="menu-ic">⏰</span>
+        <span class="menu-tx"><b>Prazos / Lembretes</b><small id="menuPrazos">Contagem regressiva das entregas</small></span>
+      </a>
+      <a class="menu-btn" href="#planilha">
+        <span class="menu-ic">📊</span>
+        <span class="menu-tx"><b>Planilha</b><small id="menuPlanilha">Plano diário</small></span>
+      </a>
+    </nav>
+  </section>
+
+  <section id="view-prazos" hidden>
+  <a class="back" href="#">← Início</a>
   <button class="add-toggle" id="addToggle">+ Novo trabalho</button>
   <form id="form" autocomplete="off">
     <input name="nome" placeholder="Nome do trabalho" required maxlength="120">
@@ -94,7 +143,31 @@
     <summary id="doneSummary"></summary>
     <div id="doneList"></div>
   </details>
+  </section>
+
+  <section id="view-planilha" hidden>
+    <a class="back" href="#">← Início</a>
+    <header><h1>Planilha</h1></header>
+    <div id="planilhaConteudo"></div>
+    <button class="add-toggle" id="novoPlano" style="margin-top:16px">+ Novo plano</button>
+    <button class="btn ghost" id="restaurarLeet" style="width:100%;margin-top:8px" hidden>↺ Adicionar plano LeetCode em Python</button>
+    <form id="formPlano" autocomplete="off">
+      <label>Nome do plano<input name="pnome" placeholder="Ex.: Treino de 30 dias" maxlength="80" required></label>
+      <label>Data do primeiro dia<input name="pdata" type="date" required></label>
+      <div class="passo">1. Peça o plano a uma IA (Claude, ChatGPT...)</div>
+      <button type="button" class="btn ghost" id="copiarPedido">📋 Copiar pedido para a IA</button>
+      <div class="dica">Cole o pedido na IA, troque os trechos entre [colchetes] pelo seu objetivo e pelo número de dias, e copie a resposta dela.</div>
+      <div class="passo">2. Cole a resposta aqui</div>
+      <textarea name="plinhas" rows="8" placeholder="Cole aqui o plano que a IA devolveu" required></textarea>
+      <div class="dica" id="plinhasInfo"></div>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="cancelPlano">Cancelar</button>
+        <button type="submit" class="btn primary">Criar plano</button>
+      </div>
+    </form>
+  </section>
 </main>
+<div class="toast" id="toast"></div>
 
 <script>
 const KEY = 'deadline-v1';
@@ -119,6 +192,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('form');
 const pad = (n) => String(n).padStart(2, '0');
 
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2600); }
 function carregar(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
 function salvar(){ try { localStorage.setItem(KEY, JSON.stringify(itens)); } catch(e){} }
 
@@ -146,6 +220,7 @@ function nivel(rest){
 }
 
 function render(){
+  atualizarMenu();
   const agora = Date.now();
   const n = new Date(agora);
   $('now').textContent = `${DIAS[n.getDay()]}, ${n.getDate()} ${MESES[n.getMonth()]} · ${pad(n.getHours())}:${pad(n.getMinutes())}`;
@@ -286,7 +361,276 @@ function tick(){
     if (el.textContent !== txt) el.textContent = txt;
   });
 }
-render(); verificarAvisos();
+/* ---------- Planilha: planos com uma tarefa por dia ---------- */
+const KEYP = 'deadline-planos-v1', KEYPA = 'deadline-plano-ativo';
+const PLANO_LEETCODE = [
+["S1 · Arrays + Hash","1 Two Sum; 217 Contains Duplicate; 242 Valid Anagram; 1480 Running Sum of 1d Array"],
+["S1 · Arrays","121 Best Time to Buy and Sell Stock; 136 Single Number; 169 Majority Element; 977 Squares of a Sorted Array"],
+["S1 · Arrays","26 Remove Duplicates from Sorted Array; 283 Move Zeroes; 66 Plus One; 88 Merge Sorted Array"],
+["S1 · Strings","125 Valid Palindrome; 14 Longest Common Prefix; 387 First Unique Character in a String; 383 Ransom Note"],
+["S1 · Strings + Pilha","13 Roman to Integer; 9 Palindrome Number; 412 Fizz Buzz; 344 Reverse String; 20 Valid Parentheses"],
+["S1 · Revisão + I/O","Refazer do zero as 4 que mais travou na semana + 3 exercícios lendo da entrada padrão (input()/sys.stdin)"],
+["S1 · MINI-MARATONA 1 (8 em 3h)","268 Missing Number; 455 Assign Cookies; 205 Isomorphic Strings; 290 Word Pattern; 392 Is Subsequence; 485 Max Consecutive Ones; 724 Find Pivot Index; 189 Rotate Array"],
+["S2 · Hash maps","49 Group Anagrams; 347 Top K Frequent Elements; 128 Longest Consecutive Sequence"],
+["S2 · Two pointers","167 Two Sum II; 15 3Sum; 11 Container With Most Water"],
+["S2 · Pilha","150 Evaluate Reverse Polish Notation; 155 Min Stack; 739 Daily Temperatures"],
+["S2 · Prefix sum","238 Product of Array Except Self; 36 Valid Sudoku; 560 Subarray Sum Equals K"],
+["S2 · Sliding window","3 Longest Substring Without Repeating Characters; 424 Longest Repeating Character Replacement; 567 Permutation in String"],
+["S2 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S2 · MINI-MARATONA 2 (8 em 3h)","118 Pascal's Triangle; 345 Reverse Vowels of a String; 819 Most Common Word; 380 Insert Delete GetRandom O(1); 454 4Sum II; 705 Design HashSet; 75 Sort Colors; 442 Find All Duplicates in an Array"],
+["S3 · Busca binária","704 Binary Search; 35 Search Insert Position; 74 Search a 2D Matrix; 875 Koko Eating Bananas"],
+["S3 · Busca binária","153 Find Minimum in Rotated Sorted Array; 33 Search in Rotated Sorted Array; 162 Find Peak Element"],
+["S3 · Listas ligadas","206 Reverse Linked List; 21 Merge Two Sorted Lists; 141 Linked List Cycle"],
+["S3 · Listas ligadas","19 Remove Nth Node From End of List; 143 Reorder List; 2 Add Two Numbers"],
+["S3 · Listas ligadas","876 Middle of the Linked List; 234 Palindrome Linked List; 138 Copy List with Random Pointer"],
+["S3 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S3 · MINI-MARATONA 3 (8 em 3h)","160 Intersection of Two Linked Lists; 83 Remove Duplicates from Sorted List; 203 Remove Linked List Elements; 61 Rotate List; 278 First Bad Version; 69 Sqrt(x); 367 Valid Perfect Square; 1011 Capacity To Ship Packages Within D Days"],
+["S4 · Árvores","226 Invert Binary Tree; 104 Maximum Depth of Binary Tree; 100 Same Tree; 572 Subtree of Another Tree"],
+["S4 · Árvores","543 Diameter of Binary Tree; 110 Balanced Binary Tree; 235 Lowest Common Ancestor of a BST"],
+["S4 · Árvores (BFS)","102 Binary Tree Level Order Traversal; 199 Binary Tree Right Side View; 98 Validate Binary Search Tree"],
+["S4 · Árvores","230 Kth Smallest Element in a BST; 1448 Count Good Nodes in Binary Tree; 105 Construct Binary Tree from Preorder and Inorder Traversal"],
+["S4 · Árvores","108 Convert Sorted Array to BST; 112 Path Sum; 124 Binary Tree Maximum Path Sum (difícil, opcional)"],
+["S4 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S4 · MINI-MARATONA 4 (8 em 3h)","111 Minimum Depth of Binary Tree; 101 Symmetric Tree; 637 Average of Levels in Binary Tree; 107 Binary Tree Level Order Traversal II; 653 Two Sum IV - Input is a BST; 701 Insert into a BST; 450 Delete Node in a BST; 129 Sum Root to Leaf Numbers"],
+["S5 · Backtracking","78 Subsets; 46 Permutations; 17 Letter Combinations of a Phone Number"],
+["S5 · Backtracking","39 Combination Sum; 40 Combination Sum II; 22 Generate Parentheses"],
+["S5 · Backtracking","79 Word Search; 131 Palindrome Partitioning; 77 Combinations"],
+["S5 · Heap","703 Kth Largest Element in a Stream; 1046 Last Stone Weight; 215 Kth Largest Element in an Array"],
+["S5 · Heap","973 K Closest Points to Origin; 621 Task Scheduler; 295 Find Median from Data Stream (difícil, opcional)"],
+["S5 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S5 · MINI-MARATONA 5 (8 em 3h)","90 Subsets II; 47 Permutations II; 216 Combination Sum III; 692 Top K Frequent Words; 1337 The K Weakest Rows in a Matrix; 767 Reorganize String; 451 Sort Characters By Frequency; 1005 Maximize Sum Of Array After K Negations"],
+["S6 · Grafos (DFS)","200 Number of Islands; 695 Max Area of Island; 733 Flood Fill"],
+["S6 · Grafos (DFS/BFS)","133 Clone Graph; 417 Pacific Atlantic Water Flow; 994 Rotting Oranges"],
+["S6 · Grafos (ordem topológica)","207 Course Schedule; 210 Course Schedule II; 547 Number of Provinces"],
+["S6 · Grafos","684 Redundant Connection; 127 Word Ladder; 785 Is Graph Bipartite?"],
+["S6 · Grafos (caminho mínimo)","743 Network Delay Time; 1091 Shortest Path in Binary Matrix; 778 Swim in Rising Water (difícil, opcional)"],
+["S6 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S6 · MINI-MARATONA 6 (8 em 3h)","463 Island Perimeter; 1020 Number of Enclaves; 130 Surrounded Regions; 542 01 Matrix; 797 All Paths From Source to Target; 841 Keys and Rooms; 1971 Find if Path Exists in Graph; 997 Find the Town Judge"],
+["S7 · Programação dinâmica","70 Climbing Stairs; 746 Min Cost Climbing Stairs; 198 House Robber; 213 House Robber II"],
+["S7 · Programação dinâmica","322 Coin Change; 300 Longest Increasing Subsequence; 139 Word Break"],
+["S7 · Programação dinâmica (grade/strings)","62 Unique Paths; 64 Minimum Path Sum; 1143 Longest Common Subsequence"],
+["S7 · Programação dinâmica","416 Partition Equal Subset Sum; 5 Longest Palindromic Substring; 647 Palindromic Substrings"],
+["S7 · Guloso","53 Maximum Subarray; 152 Maximum Product Subarray; 55 Jump Game; 45 Jump Game II"],
+["S7 · Revisão","Refazer do zero as 4 que mais travou na semana"],
+["S7 · MINI-MARATONA 7 (8 em 3h)","509 Fibonacci Number; 1137 N-th Tribonacci Number; 120 Triangle; 279 Perfect Squares; 91 Decode Ways; 518 Coin Change II; 740 Delete and Earn; 343 Integer Break"],
+["S8 · Intervalos","56 Merge Intervals; 57 Insert Interval; 435 Non-overlapping Intervals"],
+["S8 · Bits","191 Number of 1 Bits; 338 Counting Bits; 190 Reverse Bits"],
+["S8 · Matrizes","48 Rotate Image; 54 Spiral Matrix; 73 Set Matrix Zeroes"],
+["S8 · Matemática","202 Happy Number; 50 Pow(x, n); 204 Count Primes"],
+["S8 · Pontos fracos","Refazer as 3 questões mais difíceis para você + 3 novas do tema em que mais errou"],
+["S8 · SIMULADO FINAL 1 (8 em 3h)","Sorteie 8 do Top Interview 150 que você ainda não fez: 3 fáceis, 4 médias, 1 difícil. Sem consultar solução, lendo a entrada como na maratona"],
+["S8 · SIMULADO FINAL 2 (8 em 3h)","Mesmo formato do simulado 1, com 8 questões novas. Depois, revise só os erros"]
+];
+
+function carregarPlanos(){
+  let raw = null; try { raw = localStorage.getItem(KEYP); } catch(e){}
+  if (raw === null){ // primeira vez: já vem com o plano de LeetCode, começando em 01/12/2026
+    const p = [{ id: 'leetcode', nome: 'LeetCode em Python', inicio: '2026-12-01',
+      dias: PLANO_LEETCODE.map(([tema, tarefa]) => ({ tema, tarefa, feito: false })) }];
+    try { localStorage.setItem(KEYP, JSON.stringify(p)); } catch(e){}
+    return p;
+  }
+  try { return JSON.parse(raw) || []; } catch(e){ return []; }
+}
+let planos = carregarPlanos();
+let planoAtivoId = null; try { planoAtivoId = localStorage.getItem(KEYPA); } catch(e){}
+let confirmarPlano = false;
+
+function salvarPlanos(){ try { localStorage.setItem(KEYP, JSON.stringify(planos)); } catch(e){ toast('Não foi possível salvar neste aparelho.'); } }
+function planoAtivo(){ return planos.find(p => p.id === planoAtivoId) || planos[0] || null; }
+function dataDoDia(p, i){ const [y,m,d] = p.inicio.split('-').map(Number); return new Date(y, m-1, d + i); }
+function inicioDeHoje(){ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function indiceHoje(p){ const [y,m,d] = p.inicio.split('-').map(Number); return Math.round((inicioDeHoje() - new Date(y, m-1, d)) / D); }
+function fmtDia(d){ return `${DIAS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`; }
+function resumoPlano(p){
+  const hoje = indiceHoje(p);
+  const atrasados = p.dias.filter((x, i) => i < hoje && !x.feito).length;
+  const feitos = p.dias.filter(x => x.feito).length;
+  return { hoje, atrasados, feitos, total: p.dias.length, diaHoje: (hoje >= 0 && hoje < p.dias.length) ? p.dias[hoje] : null };
+}
+
+function linhaDia(p, i, classe){
+  const x = p.dias[i], hoje = indiceHoje(p);
+  const r = document.createElement('div');
+  r.className = 'dia' + (x.feito ? ' feito' : '') + (i < hoje && !x.feito ? ' late' : '') + (i === hoje ? ' hoje' : '') + (classe ? ' ' + classe : '');
+  const b = document.createElement('button'); b.className = 'chk'; b.textContent = x.feito ? '✓' : '';
+  b.setAttribute('aria-label', x.feito ? 'Desmarcar' : 'Marcar como feito');
+  b.onclick = () => { x.feito = !x.feito; salvarPlanos(); renderPlanilha(); };
+  const t = document.createElement('div'); t.className = 'dtx';
+  const h = document.createElement('div'); h.className = 'dh'; h.textContent = `Dia ${i+1} · ${fmtDia(dataDoDia(p, i))}` + (x.tema ? ` · ${x.tema}` : '');
+  const c = document.createElement('div'); c.className = 'dc'; c.textContent = x.tarefa;
+  t.append(h, c); r.append(b, t);
+  return r;
+}
+
+function renderPlanilha(){
+  const box = $('planilhaConteudo'); box.innerHTML = '';
+  $('restaurarLeet').hidden = planos.some(x => x.id === 'leetcode');
+  const p = planoAtivo();
+  if (!p){ box.innerHTML = '<div class="empty"><b>📋</b>Nenhum plano ainda. Crie um abaixo.</div>'; return; }
+  planoAtivoId = p.id;
+  const s = resumoPlano(p);
+
+  if (planos.length > 1){
+    const sel = document.createElement('select'); sel.className = 'plano-sel';
+    planos.forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.nome; if (x.id === p.id) o.selected = true; sel.appendChild(o); });
+    sel.onchange = () => { planoAtivoId = sel.value; try { localStorage.setItem(KEYPA, planoAtivoId); } catch(e){} confirmarPlano = false; renderPlanilha(); };
+    box.appendChild(sel);
+  } else {
+    const n = document.createElement('div'); n.className = 'plano-nome'; n.textContent = p.nome; box.appendChild(n);
+  }
+
+  // Hoje
+  const card = document.createElement('div');
+  if (s.hoje < 0){
+    card.className = 'card';
+    card.innerHTML = '<div class="name">O plano ainda não começou</div><div class="due"></div>';
+    card.querySelector('.due').textContent = `Começa em ${fmtDia(dataDoDia(p, 0))} (daqui a ${-s.hoje} dia${-s.hoje>1?'s':''}).`;
+  } else if (s.hoje >= s.total){
+    card.className = 'card';
+    card.innerHTML = `<div class="name">Plano terminou</div><div class="due">${s.feitos} de ${s.total} dias feitos.</div>`;
+  } else {
+    const x = s.diaHoje;
+    card.className = 'card ' + (x.feito ? '' : 'warn');
+    card.innerHTML = '<div class="subj">HOJE</div><div class="name"></div><div class="dc2"></div><div class="tools"><button class="t-done"></button></div>';
+    card.querySelector('.name').textContent = `Dia ${s.hoje+1}${x.tema ? ' · ' + x.tema : ''}`;
+    card.querySelector('.dc2').textContent = x.tarefa;
+    const bt = card.querySelector('.t-done'); bt.textContent = x.feito ? '↺ Desmarcar' : '✓ Feito';
+    bt.onclick = () => { x.feito = !x.feito; salvarPlanos(); renderPlanilha(); if (x.feito) toast('Dia concluído 🎉'); };
+  }
+  box.appendChild(card);
+
+  // Progresso
+  const pr = document.createElement('div'); pr.className = 'card';
+  pr.innerHTML = `<div class="due"><b>${s.feitos}</b> de ${s.total} dias feitos${s.atrasados ? ` · <span class="bad-t">${s.atrasados} atrasado${s.atrasados>1?'s':''}</span>` : ''}</div><div class="bar"><i style="width:${(s.feitos/Math.max(s.total,1)*100).toFixed(1)}%"></i></div>`;
+  box.appendChild(pr);
+
+  // Atrasados
+  const idxAtras = p.dias.map((x, i) => i).filter(i => i < s.hoje && !p.dias[i].feito);
+  if (idxAtras.length){
+    const d = document.createElement('details'); d.open = true;
+    d.innerHTML = `<summary>Atrasados (${idxAtras.length})</summary>`;
+    idxAtras.forEach(i => d.appendChild(linhaDia(p, i)));
+    box.appendChild(d);
+  }
+  // Próximos
+  const prox = p.dias.map((x, i) => i).filter(i => i > Math.max(s.hoje, -1)).slice(0, 7);
+  if (prox.length){
+    const d = document.createElement('details'); d.open = true;
+    d.innerHTML = '<summary>Próximos dias</summary>';
+    prox.forEach(i => d.appendChild(linhaDia(p, i)));
+    box.appendChild(d);
+  }
+  // Todos
+  const all = document.createElement('details');
+  all.innerHTML = `<summary>Todos os dias (${s.total})</summary>`;
+  p.dias.forEach((x, i) => all.appendChild(linhaDia(p, i)));
+  box.appendChild(all);
+
+  // Excluir plano
+  const del = document.createElement('button'); del.className = 'btn ghost del-plano';
+  del.textContent = confirmarPlano ? 'Tem certeza? Toque de novo para excluir' : 'Excluir este plano';
+  del.onclick = () => {
+    if (confirmarPlano){ planos = planos.filter(x => x.id !== p.id); planoAtivoId = null; confirmarPlano = false; salvarPlanos(); renderPlanilha(); }
+    else { confirmarPlano = true; renderPlanilha(); setTimeout(() => { if (confirmarPlano){ confirmarPlano = false; renderPlanilha(); } }, 3500); }
+  };
+  box.appendChild(del);
+}
+
+$('restaurarLeet').onclick = () => {
+  planos.push({ id: 'leetcode', nome: 'LeetCode em Python', inicio: '2026-12-01',
+    dias: PLANO_LEETCODE.map(([tema, tarefa]) => ({ tema, tarefa, feito: false })) });
+  planoAtivoId = 'leetcode'; try { localStorage.setItem(KEYPA, planoAtivoId); } catch(e){}
+  salvarPlanos(); renderPlanilha(); toast('Plano LeetCode adicionado.');
+};
+/* novo plano: uma linha por dia, no formato  Tema | Tarefa  */
+const formPlano = $('formPlano');
+function abrirFormPlano(){
+  formPlano.classList.add('open'); $('novoPlano').style.display = 'none';
+  const t = new Date(); formPlano.elements.pdata.value = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
+}
+function fecharFormPlano(){ formPlano.classList.remove('open'); $('novoPlano').style.display = ''; formPlano.reset(); $('plinhasInfo').textContent = ''; }
+$('novoPlano').onclick = abrirFormPlano;
+$('cancelPlano').onclick = fecharFormPlano;
+/* ---------- ler a resposta da IA (aceita vários formatos) ---------- */
+const PEDIDO_IA = 'Quero que você monte um plano diário para o meu objetivo.\n\nMeu objetivo: [ESCREVA AQUI O SEU OBJETIVO]\nQuantos dias: [ESCREVA AQUI O NÚMERO DE DIAS]\n\nResponda SOMENTE com uma linha por dia, em ordem, neste formato:\nTema | Tarefa do dia\n\nRegras: sem numeração, sem títulos, sem tabela e sem nenhuma explicação antes ou depois. Escreva em português.\n\nExemplo:\nPernas | Agachamento 4x10 e afundo 3x12\nDescanso | Caminhada leve de 20 minutos';
+
+function parseLinhas(texto){
+  const out = [];
+  String(texto).split('\n').forEach(bruta => {
+    let l = bruta.trim();
+    if (!l || /^```/.test(l) || /^[\s|:\-–—]+$/.test(l)) return;           // vazio, cerca de código, separador de tabela
+    l = l.replace(/\*\*|__|`/g, '').trim();                                 // tira negrito/código do markdown
+    l = l.replace(/^(?:[-*•]\s+|\d+\s*[.)]\s+|dia\s*\d+\s*[:.\-–—)]\s*)/i, ''); // tira marcador, número ou "Dia 3:"
+    if (!l) return;
+    let tema = '', tarefa = '';
+    if (l.includes('|')){
+      let cel = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      if (cel.every(c => /^(dia|data|tema|tarefa|atividade|#|n[º°]?)$/i.test(c))) return;   // cabeçalho de tabela
+      if (cel.length >= 3 && /^(?:dia\s*)?\d{1,3}$|^\d{1,2}\/\d{1,2}(?:\/\d{2,4})?$|^\d{4}-\d{2}-\d{2}$/i.test(cel[0])) cel = cel.slice(1);
+      cel = cel.filter((c, i) => c || i === 0);
+      if (cel.length === 1){ tarefa = cel[0]; } else { tema = cel[0]; tarefa = cel.slice(1).filter(Boolean).join(' · '); }
+    } else {
+      const m = l.match(/^(.{1,60}?)\s+[–—-]\s+(.+)$/) || l.match(/^(.{1,60}?):\s+(.+)$/);
+      if (m){ tema = m[1].trim(); tarefa = m[2].trim(); } else { tarefa = l; }
+    }
+    if (tarefa) out.push({ tema, tarefa });
+  });
+  return out.slice(0, 400);
+}
+
+async function copiarTexto(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(a); a.select(); let ok = false;
+    try { ok = document.execCommand('copy'); } catch(_){}
+    a.remove(); return ok;
+  }
+}
+$('copiarPedido').onclick = async () => toast(await copiarTexto(PEDIDO_IA) ? 'Pedido copiado! Agora cole na sua IA.' : 'Não consegui copiar.');
+formPlano.elements.plinhas.addEventListener('input', () => {
+  const n = parseLinhas(formPlano.elements.plinhas.value).length;
+  $('plinhasInfo').textContent = n ? `${n} dia${n>1?'s':''} reconhecido${n>1?'s':''}` : '';
+});
+
+formPlano.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const dias = parseLinhas(formPlano.elements.plinhas.value).map(x => ({ ...x, feito: false }));
+  if (!dias.length){ toast('Não consegui reconhecer nenhum dia no texto colado.'); return; }
+  const novo = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), nome: formPlano.elements.pnome.value.trim() || 'Plano', inicio: formPlano.elements.pdata.value, dias };
+  planos.push(novo); planoAtivoId = novo.id; try { localStorage.setItem(KEYPA, novo.id); } catch(e){}
+  salvarPlanos(); fecharFormPlano(); renderPlanilha(); toast('Plano criado.');
+});
+
+/* ---------- navegação entre seções (#prazos, #planilha; vazio = início) ---------- */
+const VIEWS = { '': 'view-home', prazos: 'view-prazos', planilha: 'view-planilha' };
+function atualizarMenu(){
+  const el = $('menuPrazos'); if (!el) return;
+  const pend = itens.filter(i => !i.entregue).length;
+  el.textContent = pend ? `${pend} entrega${pend>1?'s':''} pendente${pend>1?'s':''}` : 'Nenhuma entrega pendente';
+  const mp = $('menuPlanilha'), p = planoAtivo();
+  if (mp){
+    if (!p) mp.textContent = 'Nenhum plano';
+    else {
+      const r = resumoPlano(p), at = r.atrasados ? ` · ${r.atrasados} atrasado${r.atrasados>1?'s':''}` : '';
+      mp.textContent = r.diaHoje ? `Hoje: ${r.diaHoje.tema || 'Dia ' + (r.hoje+1)}${at}` : (r.hoje < 0 ? 'Plano ainda não começou' : `Plano terminou${at}`);
+    }
+  }
+}
+function rota(){
+  const nome = location.hash.replace('#','');
+  const alvo = VIEWS[nome] !== undefined ? VIEWS[nome] : 'view-home';
+  Object.values(VIEWS).forEach(id => { $(id).hidden = id !== alvo; });
+  if (alvo !== 'view-prazos') fecharForm();
+  if (alvo !== 'view-planilha') fecharFormPlano();
+  if (alvo === 'view-planilha') renderPlanilha();
+  document.querySelector('main').scrollTop = 0;
+  render();
+}
+window.addEventListener('hashchange', rota);
+rota();
+verificarAvisos();
 setInterval(tick, 1000);
 setInterval(() => { render(); verificarAvisos(); }, 30000);
 </script>
