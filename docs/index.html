@@ -107,6 +107,8 @@
   .chk{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:#fff;font-size:18px;font-weight:800;line-height:1;cursor:pointer;padding:0}
   .dia.feito .chk{background:var(--ok);border-color:var(--ok)}
   .del-plano{margin-top:18px;width:100%}
+  .passo{font-weight:700;font-size:14px;margin-top:2px}
+  .dica{color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -169,9 +171,14 @@
     <div id="planilhaConteudo"></div>
     <button class="add-toggle" id="novoPlano" style="margin-top:16px">+ Novo plano</button>
     <form id="formPlano" autocomplete="off">
-      <label>Nome do plano<input name="pnome" placeholder="Ex.: Treino da semana" maxlength="80" required></label>
+      <label>Nome do plano<input name="pnome" placeholder="Ex.: Treino de 30 dias" maxlength="80" required></label>
       <label>Data do primeiro dia<input name="pdata" type="date" required></label>
-      <label>Uma linha por dia, no formato  Tema | Tarefa<textarea name="plinhas" rows="8" placeholder="Pernas | Agachamento 4x10&#10;Costas | Remada 4x10&#10;Descanso | Alongar" required></textarea></label>
+      <div class="passo">1. Peça o plano a uma IA (Claude, ChatGPT...)</div>
+      <button type="button" class="btn ghost" id="copiarPedido">📋 Copiar pedido para a IA</button>
+      <div class="dica">Cole o pedido na IA, troque os trechos entre [colchetes] pelo seu objetivo e pelo número de dias, e copie a resposta dela.</div>
+      <div class="passo">2. Cole a resposta aqui</div>
+      <textarea name="plinhas" rows="8" placeholder="Cole aqui o plano que a IA devolveu" required></textarea>
+      <div class="dica" id="plinhasInfo"></div>
       <div class="actions">
         <button type="button" class="btn ghost" id="cancelPlano">Cancelar</button>
         <button type="submit" class="btn primary">Criar plano</button>
@@ -551,16 +558,55 @@ function abrirFormPlano(){
   formPlano.classList.add('open'); $('novoPlano').style.display = 'none';
   const t = new Date(); formPlano.elements.pdata.value = `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
 }
-function fecharFormPlano(){ formPlano.classList.remove('open'); $('novoPlano').style.display = ''; formPlano.reset(); }
+function fecharFormPlano(){ formPlano.classList.remove('open'); $('novoPlano').style.display = ''; formPlano.reset(); $('plinhasInfo').textContent = ''; }
 $('novoPlano').onclick = abrirFormPlano;
 $('cancelPlano').onclick = fecharFormPlano;
+/* ---------- ler a resposta da IA (aceita vários formatos) ---------- */
+const PEDIDO_IA = 'Quero que você monte um plano diário para o meu objetivo.\n\nMeu objetivo: [ESCREVA AQUI O SEU OBJETIVO]\nQuantos dias: [ESCREVA AQUI O NÚMERO DE DIAS]\n\nResponda SOMENTE com uma linha por dia, em ordem, neste formato:\nTema | Tarefa do dia\n\nRegras: sem numeração, sem títulos, sem tabela e sem nenhuma explicação antes ou depois. Escreva em português.\n\nExemplo:\nPernas | Agachamento 4x10 e afundo 3x12\nDescanso | Caminhada leve de 20 minutos';
+
+function parseLinhas(texto){
+  const out = [];
+  String(texto).split('\n').forEach(bruta => {
+    let l = bruta.trim();
+    if (!l || /^```/.test(l) || /^[\s|:\-–—]+$/.test(l)) return;           // vazio, cerca de código, separador de tabela
+    l = l.replace(/\*\*|__|`/g, '').trim();                                 // tira negrito/código do markdown
+    l = l.replace(/^(?:[-*•]\s+|\d+\s*[.)]\s+|dia\s*\d+\s*[:.\-–—)]\s*)/i, ''); // tira marcador, número ou "Dia 3:"
+    if (!l) return;
+    let tema = '', tarefa = '';
+    if (l.includes('|')){
+      let cel = l.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      if (cel.every(c => /^(dia|data|tema|tarefa|atividade|#|n[º°]?)$/i.test(c))) return;   // cabeçalho de tabela
+      if (cel.length >= 3 && /^(?:dia\s*)?\d{1,3}$|^\d{1,2}\/\d{1,2}(?:\/\d{2,4})?$|^\d{4}-\d{2}-\d{2}$/i.test(cel[0])) cel = cel.slice(1);
+      cel = cel.filter((c, i) => c || i === 0);
+      if (cel.length === 1){ tarefa = cel[0]; } else { tema = cel[0]; tarefa = cel.slice(1).filter(Boolean).join(' · '); }
+    } else {
+      const m = l.match(/^(.{1,60}?)\s+[–—-]\s+(.+)$/) || l.match(/^(.{1,60}?):\s+(.+)$/);
+      if (m){ tema = m[1].trim(); tarefa = m[2].trim(); } else { tarefa = l; }
+    }
+    if (tarefa) out.push({ tema, tarefa });
+  });
+  return out.slice(0, 400);
+}
+
+async function copiarTexto(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(a); a.select(); let ok = false;
+    try { ok = document.execCommand('copy'); } catch(_){}
+    a.remove(); return ok;
+  }
+}
+$('copiarPedido').onclick = async () => toast(await copiarTexto(PEDIDO_IA) ? 'Pedido copiado! Agora cole na sua IA.' : 'Não consegui copiar.');
+formPlano.elements.plinhas.addEventListener('input', () => {
+  const n = parseLinhas(formPlano.elements.plinhas.value).length;
+  $('plinhasInfo').textContent = n ? `${n} dia${n>1?'s':''} reconhecido${n>1?'s':''}` : '';
+});
+
 formPlano.addEventListener('submit', (e) => {
   e.preventDefault();
-  const dias = formPlano.elements.plinhas.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 400).map(l => {
-    const k = l.indexOf('|');
-    return k < 0 ? { tema: '', tarefa: l, feito: false } : { tema: l.slice(0, k).trim(), tarefa: l.slice(k+1).trim() || l.slice(0, k).trim(), feito: false };
-  });
-  if (!dias.length){ toast('Escreva pelo menos uma linha.'); return; }
+  const dias = parseLinhas(formPlano.elements.plinhas.value).map(x => ({ ...x, feito: false }));
+  if (!dias.length){ toast('Não consegui reconhecer nenhum dia no texto colado.'); return; }
   const novo = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), nome: formPlano.elements.pnome.value.trim() || 'Plano', inicio: formPlano.elements.pdata.value, dias };
   planos.push(novo); planoAtivoId = novo.id; try { localStorage.setItem(KEYPA, novo.id); } catch(e){}
   salvarPlanos(); fecharFormPlano(); renderPlanilha(); toast('Plano criado.');
