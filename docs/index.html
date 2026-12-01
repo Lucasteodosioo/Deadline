@@ -170,6 +170,7 @@
     <header><h1>Planilha</h1></header>
     <div id="planilhaConteudo"></div>
     <button class="add-toggle" id="novoPlano" style="margin-top:16px">+ Novo plano</button>
+    <button class="btn ghost" id="restaurarLeet" style="width:100%;margin-top:8px" hidden>↺ Adicionar plano LeetCode em Python</button>
     <form id="formPlano" autocomplete="off">
       <label>Nome do plano<input name="pnome" placeholder="Ex.: Treino de 30 dias" maxlength="80" required></label>
       <label>Data do primeiro dia<input name="pdata" type="date" required></label>
@@ -481,6 +482,7 @@ function linhaDia(p, i, classe){
 
 function renderPlanilha(){
   const box = $('planilhaConteudo'); box.innerHTML = '';
+  $('restaurarLeet').hidden = planos.some(x => x.id === 'leetcode');
   const p = planoAtivo();
   if (!p){ box.innerHTML = '<div class="empty"><b>📋</b>Nenhum plano ainda. Crie um abaixo.</div>'; return; }
   planoAtivoId = p.id;
@@ -552,6 +554,12 @@ function renderPlanilha(){
   box.appendChild(del);
 }
 
+$('restaurarLeet').onclick = () => {
+  planos.push({ id: 'leetcode', nome: 'LeetCode em Python', inicio: '2026-12-01',
+    dias: PLANO_LEETCODE.map(([tema, tarefa]) => ({ tema, tarefa, feito: false })) });
+  planoAtivoId = 'leetcode'; try { localStorage.setItem(KEYPA, planoAtivoId); } catch(e){}
+  salvarPlanos(); renderPlanilha(); toast('Plano LeetCode adicionado.');
+};
 /* novo plano: uma linha por dia, no formato  Tema | Tarefa  */
 const formPlano = $('formPlano');
 function abrirFormPlano(){
