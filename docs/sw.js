@@ -1,6 +1,6 @@
 // Guarda os arquivos do app no iPhone para ele abrir mesmo sem internet.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const VERSAO = 'deadline-v2';
+const VERSAO = 'deadline-v3';
 const ARQUIVOS = [
   './',
   './index.html',
