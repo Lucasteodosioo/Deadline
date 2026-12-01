@@ -80,20 +80,49 @@
   .delivered button{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 8px;cursor:pointer}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
   .toast.show{opacity:1}
+
+  .menu{display:flex;flex-direction:column;gap:12px}
+  .menu-btn{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px;color:var(--ink);text-decoration:none}
+  .menu-btn:active{background:var(--track)}
+  .menu-ic{font-size:30px;line-height:1}
+  .menu-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .menu-tx b{font-size:18px}
+  .menu-tx small{color:var(--muted);font-size:13px}
+  .back{display:inline-block;color:var(--accent);font-weight:700;font-size:15px;text-decoration:none;padding:8px 2px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>Deadline</h1>
-    <div class="now" id="now"></div>
-    <div class="summary" id="summary"></div>
-  </header>
+  <section id="view-home">
+    <header>
+      <h1>Deadline</h1>
+      <div class="now">Escolha o que abrir</div>
+    </header>
 
   <div class="install" id="install" hidden>
     <p>📲 <b>Instale no iPhone:</b> toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p>
     <button id="installClose" aria-label="Fechar">✕</button>
   </div>
+
+    <nav class="menu">
+      <a class="menu-btn" href="#prazos">
+        <span class="menu-ic">⏰</span>
+        <span class="menu-tx"><b>Prazos / Lembretes</b><small id="menuPrazos">Contagem regressiva das entregas</small></span>
+      </a>
+      <a class="menu-btn" href="#planilha">
+        <span class="menu-ic">📊</span>
+        <span class="menu-tx"><b>Planilha</b><small>Em breve</small></span>
+      </a>
+    </nav>
+  </section>
+
+  <section id="view-prazos" hidden>
+  <a class="back" href="#">← Início</a>
+  <header>
+    <h1>Deadline</h1>
+    <div class="now" id="now"></div>
+    <div class="summary" id="summary"></div>
+  </header>
 
   <button class="add-toggle" id="addToggle">+ Novo trabalho</button>
   <form id="form" autocomplete="off">
@@ -114,6 +143,13 @@
     <summary id="doneSummary"></summary>
     <div id="doneList"></div>
   </details>
+  </section>
+
+  <section id="view-planilha" hidden>
+    <a class="back" href="#">← Início</a>
+    <header><h1>Planilha</h1></header>
+    <div class="empty"><b>🚧</b>Esta página ainda está em construção.</div>
+  </section>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -185,6 +221,7 @@ function lembreteCalendario(i){
 }
 
 function render(){
+  atualizarMenu();
   const agora = Date.now();
   const n = new Date(agora);
   $('now').textContent = `${DIAS[n.getDay()]}, ${n.getDate()} ${MESES[n.getMonth()]} · ${pad(n.getHours())}:${pad(n.getMinutes())}`;
@@ -304,7 +341,24 @@ function tick(){
     if (el.textContent !== txt) el.textContent = txt;
   });
 }
-render();
+
+/* ---------- navegação entre seções (#prazos, #planilha; vazio = início) ---------- */
+const VIEWS = { '': 'view-home', prazos: 'view-prazos', planilha: 'view-planilha' };
+function atualizarMenu(){
+  const el = $('menuPrazos'); if (!el) return;
+  const pend = itens.filter(i => !i.entregue).length;
+  el.textContent = pend ? `${pend} entrega${pend>1?'s':''} pendente${pend>1?'s':''}` : 'Nenhuma entrega pendente';
+}
+function rota(){
+  const nome = location.hash.replace('#','');
+  const alvo = VIEWS[nome] !== undefined ? VIEWS[nome] : 'view-home';
+  Object.values(VIEWS).forEach(id => { $(id).hidden = id !== alvo; });
+  if (alvo !== 'view-prazos') fecharForm();
+  window.scrollTo(0, 0);
+  render();
+}
+window.addEventListener('hashchange', rota);
+rota();
 setInterval(tick, 1000);
 setInterval(render, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
